@@ -3,7 +3,12 @@
 import { useState, useEffect } from "react";
 
 interface SimpleUser {
+    member_no: number;
     email: string;
+    mobile: string;
+    name: string;
+    end_date: string;
+    is_active: boolean;
     role: string;
 }
 
@@ -17,18 +22,23 @@ export default function AdminPage() {
     const [mobile, setMobile] = useState("");
     const [role, setRole] = useState("USER");
 
+    const [users, setUsers] = useState<SimpleUser[]>([]);
+
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
-    // Escape 키 누르면 패널 닫히는 단축키 기능 (useEffect로 구현)
-    useEffect(() => {
-        const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") setIsPanelOpen(false);
-        };
-        window.addEventListener("keydown", handleKeyDown);
-        return () => window.removeEventListener("keydown", handleKeyDown);
+    // 직원 리스트
+    const fetchMembers = async () => {
+        try {
+            const response = await fetch(`${apiUrl}/admin/memberList`)
+            if (!response.ok) throw new Error("데이터 로드 실패");
 
-    }, []);
-
+            const data: SimpleUser[] = await response.json();
+            setUsers(data)
+        } catch (error: any) {
+            console.error("데이터 로드 실패 : ", error);
+            alert(error.message);
+        }
+    };
 
     // 신규 직원 등록
     const handleSaveMember = async (e: React.FormEvent) => {
@@ -73,6 +83,19 @@ export default function AdminPage() {
         }
     };
 
+    //
+
+    // Escape 키 누르면 패널 닫히는 단축키 기능 (useEffect로 구현)
+    useEffect(() => {
+        fetchMembers();
+
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === "Escape") setIsPanelOpen(false);
+        };
+        window.addEventListener("keydown", handleKeyDown);
+        return () => window.removeEventListener("keydown", handleKeyDown);
+
+    }, []);
 
     return (
         <div className="bg-background text-on-surface min-h-screen selection:bg-secondary-fixed custom-scrollbar overflow-x-hidden">
@@ -141,39 +164,24 @@ export default function AdminPage() {
                                 <th className="p-6"></th>
                             </tr>
                         </thead>
-                        <tbody class="font-body-md text-body-md">
-                            {/* Row 1 */}
-                            <tr className="border-b border-outline-variant hover:bg-surface-bright transition-colors group">
-                                <td className="p-6"><input className="w-4 h-4 border-outline rounded-none text-secondary focus:ring-secondary" type="checkbox" /></td>
-                                <td className="p-6 font-semibold text-on-surface">Alexander Sterling</td>
-                                <td className="p-6 text-on-surface-variant">a.sterling@aether.ai</td>
-                                <td className="p-6 text-on-surface-variant">+1 (555) 012-3456</td>
-                                <td className="p-6 text-on-surface-variant">2026.08.10</td>
-                                <td className="p-6">
-                                    <label className="relative inline-flex items-center cursor-pointer">
-                                        <input defaultChecked className="sr-only peer" type="checkbox" />
-                                        <div className="w-10 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full transition-all duration-300 peer-checked:bg-secondary"></div>
-                                        <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-all duration-300 transform peer-checked:translate-x-full"></div>
-                                    </label>
-                                </td>
-                                <td className="p-6 text-right"><button className="material-symbols-outlined text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity">edit</button></td>
-                            </tr>
-                            {/* Row 2 */}
-                            <tr className="border-b border-outline-variant hover:bg-surface-bright transition-colors group">
-                                <td className="p-6"><input className="w-4 h-4 border-outline rounded-none text-secondary focus:ring-secondary" type="checkbox" /></td>
-                                <td className="p-6 font-semibold text-on-surface">Evelyn Dubois</td>
-                                <td className="p-6 text-on-surface-variant">e.dubois@aether.ai</td>
-                                <td className="p-6 text-on-surface-variant">+1 (555) 987-6543</td>
-                                <td></td>
-                                <td className="p-6">
-                                    <label className="relative inline-flex items-center cursor-pointer">
-                                        <input defaultChecked className="sr-only peer" type="checkbox" />
-                                        <div className="w-10 h-5 bg-surface-container-highest peer-focus:outline-none rounded-full transition-all duration-300 peer-checked:bg-secondary"></div>
-                                        <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full transition-all duration-300 transform peer-checked:translate-x-full"></div>
-                                    </label>
-                                </td>
-                                <td className="p-6 text-right"><button className="material-symbols-outlined text-on-surface-variant opacity-0 group-hover:opacity-100 transition-opacity">edit</button></td>
-                            </tr>
+                        <tbody className="font-body-md text-body-md">
+                            {users.length === 0 ? (
+                                <tr>
+                                    <td colSpan={6} className="text-center py-12">데이터가 없습니다.</td>
+                                </tr>
+                            ) : (
+                                users.map((user) => (
+                                    <tr key={user.email} className="border-b border-outline-variant hover:bg-surface-bright transition-colors group">
+                                        <td className="p-6"><input className="w-4 h-4 border-outline rounded-none text-secondary focus:ring-secondary" type="checkbox" /></td>
+                                        <td className="p-6 font-semibold text-on-surface">{user.name}</td>
+                                        <td className="p-6 text-on-surface-variant">{user.email}</td>
+                                        <td className="p-6 text-on-surface-variant">{user.mobile}</td>
+                                        <td className="p-6 text-on-surface-variant">{user.end_date}</td>
+                                        <td className="p-6 text-on-surface-variant">{user.is_active ? "활성" : "비활성"}</td>
+                                        <td className="p-6"><button onClick={() => handleUpdateStatus(user.email, user.is_active)}>수정</button></td>
+                                    </tr>
+                                ))
+                            )}
                         </tbody>
                     </table>
                 </div>
