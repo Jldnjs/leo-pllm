@@ -6,6 +6,7 @@ from app.services.auth_service import AuthService
 from app.schemas.auth_schema import LoginRequest
 from app.core.database import get_db
 from app.routers.admin_router import router
+from app.routers.user_router import user_router
 
 app = FastAPI()
 auth_service = AuthService()
@@ -34,3 +35,4 @@ async def login(data: LoginRequest, db: Session = Depends(get_db)):
     raise HTTPException(status_code=401, detail=result["message"])
 
 app.include_router(router)
+app.include_router(user_router)
