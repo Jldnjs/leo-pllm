@@ -1,6 +1,7 @@
-from fastapi import FastAPI, HTTPException, Depends, status
+from fastapi import FastAPI, HTTPException, Depends, Request
 from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.sessions import SessionMiddleware
 
 from app.services.auth_service import AuthService
 from app.schemas.auth_schema import LoginRequest
@@ -20,16 +21,23 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.add_middleware(
+    SessionMiddleware, 
+    secret_key="leo-pllm-secret-key-abcde",  # 암호화용 비밀키 (아무렇게나 길게 적으셔도 됩니다!)
+    session_cookie="SESSION"                 # 브라우저에 생성될 세션 쿠키 이름
+)
+
 @app.get("/")
 async def root():
     return {"message": "Leo LLM is running!"}
 
 @app.post("/login")
-async def login(data: LoginRequest, db: Session = Depends(get_db)):
+async def login(data: LoginRequest, request: Request, db: Session = Depends(get_db)):
 
     result = auth_service.login(data.email, data.password,db)
     if result["success"]:
         print("로그인 성공")
+        request.session["user"] = result["user"]
         return result
     print("로그인실패")
     raise HTTPException(status_code=401, detail=result["message"])

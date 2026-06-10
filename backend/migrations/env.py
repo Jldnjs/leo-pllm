@@ -3,12 +3,14 @@ from os.path import abspath, dirname
 from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+
 # 📍 [필수] Alembic이 최상위 app 폴더를 인식할 수 있도록 경로를 주입합니다.
 sys.path.insert(0, dirname(dirname(abspath(__file__))))
 
 # 📍 [필수] 우리가 만든 Base와 Model들을 임포트합니다.
 from app.core.database import Base
-from app.models import user_model  # 👈 여기에 새로 만드는 모델들을 계속 추가해주면 됩니다.
+from app.models.user_model import User  # 👈 여기에 새로 만드는 모델들을 계속 추가해주면 됩니다.
+from app.models.chat_models import Chat_Sessions, Chat_Message  # 👈 여기에 새로 만드는 모델들을 계속 추가해주면 됩니다.
 
 config = context.config
 
