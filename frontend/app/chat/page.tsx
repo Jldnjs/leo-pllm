@@ -2,9 +2,37 @@
 
 import { useState, useEffect } from "react"
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 
 export default function ChatPage() {
+    const router = useRouter();
     const [input, setInput] = useState('');
+
+    //키보드 눌릴때마다 실행
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+        //한글 입력시 엔터치면 두번전송 방지
+        if (e.nativeEvent.isComposing) return;
+
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            handleSendMessage();
+        }
+    }
+
+    const handleSendMessage = async () => {
+        if (!input.trim()) return;
+
+        const newRoomId = window.crypto.randomUUID();
+        sessionStorage.setItem('temp_first_msg', input.trim());
+        console.log("메시지 전송 :", input);
+        router.push(`/chat/${newRoomId}`);
+        setInput('');
+    }
+
+    const handleNewChat = () => {
+        const newRoomId = window.crypto.randomUUID();
+        router.push(`/chat/${newRoomId}`);
+    }
 
     return (
         <div className="min-h-screen">
@@ -16,7 +44,7 @@ export default function ChatPage() {
                     </p>
                 </div>
 
-                <button className="mx-4 mb-6 px-4 py-3 text-sm font-medium rounded-lg bg-on-secondary-container text-white flex items-center justify-center gap-2 hover:opacity-90 transition-all active:scale-95">
+                <button className="mx-4 mb-6 px-4 py-3 text-sm font-medium rounded-lg bg-on-secondary-container text-white flex items-center justify-center gap-2 hover:opacity-90 transition-all active:scale-95" onClick={handleNewChat}>
                     새 채팅
                 </button>
                 <nav className="flex-1 space-y-1">
@@ -85,67 +113,10 @@ export default function ChatPage() {
                 {/* Chat Area (Center Column) */}
                 <section className="flex-1 flex flex-col relative bg-surface-container-lowest">
 
-                    {/* Chat Messages Scrollable */}
-                    <div className="flex-1 overflow-y-auto px-16 py-8 space-y-8">
-                        {/* AI Message */}
-                        <div className="flex items-start gap-4 max-w-3xl">
-                            <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center shrink-0">
-                            </div>
-                            <div className="flex flex-col gap-2">
-                                <p className="text-sm leading-relaxed">Hello. I've analyzed the latest market projections. Would you like to review the updated growth models or proceed with the resource allocation simulation?</p>
-                            </div>
-                        </div>
 
-                        {/* User Message */}
-                        <div className="flex flex-row-reverse items-start gap-4 max-w-3xl ml-auto">
-                            <div className="flex flex-col items-end gap-2">
-                                <div className="bg-secondary p-5 rounded-xl text-surface shadow-md">
-                                    <p className="text-sm leading-relaxed">Let's see the resource allocation code for the Python simulation first.</p>
-                                </div>
-                                <span className="text-[10px] text-on-surface-variant px-2">10:43 AM</span>
-                            </div>
-                        </div>
-
-                        {/* AI Message with Code Block */}
-                        <div className="flex items-start gap-4 max-w-4xl">
-                            <div className="w-8 h-8 rounded-full bg-secondary flex items-center justify-center shrink-0">
-                            </div>
-                            <div className="flex flex-col gap-2 w-full">
-                                <p className="text-sm leading-relaxed">Certainly. Here is a high-level Python implementation of the allocation logic using a weighted distribution model:</p>
-
-                                {/* Code Block */}
-                                <div className="rounded-lg overflow-hidden bg-[#1a1a1a] border border-outline shadow-xl">
-                                    <div className="bg-[#2a2a2a] px-4 py-2 flex justify-between items-center border-b border-[#3a3a3a]">
-                                        <span className="text-[11px] text-outline-variant font-mono uppercase tracking-wider">python</span>
-                                        <button className="flex items-center gap-1 text-[11px] text-outline-variant hover:text-surface transition-colors">
-                                            <span className="material-symbols-outlined text-[14px]">content_copy</span>
-                                            Copy Code
-                                        </button>
-                                    </div>
-                                    <pre className="p-6 text-[13px] leading-relaxed overflow-x-auto code-syntax">
-                                        <code className="text-white">
-                                            <span className="text-secondary">def</span> <span className="text-secondary-fixed-dim">allocate_resources</span>(budget, weight_map):{"\n"}
-                                            {"    "}<span className="text-on-tertiary-container italic"># Calculate total weights for normalization</span>{"\n"}
-                                            {"    "}total_weight = <span className="text-secondary-fixed-dim">sum</span>(weight_map.values()){"\n"}
-                                            {"    "}allocation = {"{}"}{"\n\n"}
-                                            {"    "}<span className="text-secondary">for</span> sector, weight <span className="text-secondary">in</span> weight_map.items():{"\n"}
-                                            {"        "}<span className="text-on-tertiary-container italic"># Precision allocation based on enterprise constraints</span>{"\n"}
-                                            {"        "}share = (weight / total_weight) * budget{"\n"}
-                                            {"        "}allocation[sector] = <span className="text-secondary-fixed-dim">round</span>(share, <span className="text-tertiary-fixed">2</span>){"\n"}
-                                            {"    "}{"\n"}
-                                            {"    "}<span className="text-secondary">return</span> allocation{"\n\n"}
-                                            <span className="text-on-tertiary-container italic"># Execute simulation</span>{"\n"}
-                                            result = allocate_resources(<span className="text-tertiary-fixed">1000000</span>, {"{"}<span className="text-secondary-fixed">&quot;Research&quot;</span>: <span className="text-tertiary-fixed">0.4</span>, <span className="text-secondary-fixed">&quot;Ops&quot;</span>: <span className="text-tertiary-fixed">0.6</span>{"}"})
-                                        </code>
-                                    </pre>
-                                </div>
-                            </div>
-                            <span className="text-[10px] text-on-surface-variant px-2">10:43 AM</span>
-                        </div>
-                    </div>
 
                     {/* Message Input Area */}
-                    <div className="p-8 bg-surface-container-lowest border-t border-outline-variant/30">
+                    <div className="mt-auto p-8 bg-surface-container-lowest border-t border-outline-variant/30">
                         <div className="max-w-4xl mx-auto relative">
                             {/* Leopard Accent Strip */}
                             <div className="absolute -top-1 left-4 right-4 h-[2px] leopard-accent opacity-30"></div>
@@ -159,8 +130,9 @@ export default function ChatPage() {
                                     rows={1}
                                     value={input}
                                     onChange={(e) => setInput(e.target.value)}
+                                    onKeyDown={handleKeyDown}
                                 />
-                                <button className="bg-inverse-surface text-surface w-10 h-10 rounded-lg flex items-center justify-center hover:opacity-90 active:scale-95 transition-all">
+                                <button className="bg-inverse-surface text-surface w-10 h-10 rounded-lg flex items-center justify-center hover:opacity-90 active:scale-95 transition-all" onClick={handleSendMessage}>
                                     <span className="material-symbols-outlined">send</span>
                                 </button>
                             </div>

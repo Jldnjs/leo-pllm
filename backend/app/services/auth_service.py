@@ -30,8 +30,10 @@ class AuthService:
                 "access_token":access_token,
                 "token_type" : "bearer",
                 "user":{
+                    "member_no": user.member_no,
                     "email" : user.email,
-                    "role" : user.role
+                    "role" : user.role,
+                    "name" : user.name
                 }}
     
     def saveMember(self, db:Session,payload:SignUpRequest) -> dict:
