@@ -43,7 +43,13 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
     })
 
     const sendMessage = async (content: string) => {
-        setMessage((prev) => [...prev, { sender: 'USER', text: content }]);
+        setMessage((prev) => [
+            ...prev,
+            { sender: 'USER', text: content },
+            { sender: 'AI', text: '' } // <- 이 빈 방에 글자를 차곡차곡 채울 겁니다!
+        ]);
+
+        setInput('');
 
         try {
             const response = await fetch(`${apiUrl}/user/chat/sendMessage`, {
@@ -55,18 +61,55 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
                 })
             });
 
-            if (!response.ok) {
-                throw new Error("서버 통신 에러");
+            if (!response.ok) throw new Error("서버 통신 에러");
+
+            const reader = response.body?.getReader();
+            const decoder = new TextDecoder("utf-8");
+            let buffer = "";
+
+            if (!reader) return;
+
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done) break;
+
+                buffer += decoder.decode(value, { stream: true });
+                const lines = buffer.split('\n');
+                buffer = lines.pop() || "";
+
+                for (const line of lines) {
+                    if (line.trim() === '') continue;
+
+                    // 무조건 'data:' 부분만 
+                    if (line.startsWith('data:')) {
+                        // 정규식으로 data: 와 그 뒤의 공백까지 한 번에 날림
+                        const jsonStr = line.replace(/^data:\s*/, '');
+
+                        try {
+                            const parsed = JSON.parse(jsonStr);
+                            const text = parsed.text;
+
+                            setMessage((prev) => {
+                                const newMessages = [...prev];
+                                const lastIndex = newMessages.length - 1;
+                                newMessages[lastIndex] = {
+                                    ...newMessages[lastIndex],
+                                    text: newMessages[lastIndex].text + text
+                                };
+                                return newMessages;
+                            });
+                        } catch (e) {
+                            console.error("JSON 파싱 에러 난 문자열:", jsonStr);
+                        }
+                    }
+                }
             }
-
-            const aiAnswer = await response.json();
-            setMessage((prev) => [...prev, { sender: 'AI', text: aiAnswer }]);
-
-            setInput('');
 
         } catch (error) {
             console.log(error)
             alert("메시지를 보내는 중 오류가 발생했습니다.");
+            // 에러가 났을 때, 만들다 만 마지막 AI 메시지를 지워주는 방어 로직
+            setMessage((prev) => prev.filter((_, idx) => idx !== prev.length - 1));
         }
     }
 
@@ -170,7 +213,7 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
                                                     <div key={partIdx} className="rounded-lg overflow-hidden bg-[#1a1a1a] border border-outline shadow-xl my-2 w-full">
                                                         <div className="bg-[#2a2a2a] px-4 py-2 flex justify-between items-center border-b border-[#3a3a3a]">
                                                             <span className="text-[11px] text-outline-variant font-mono uppercase tracking-wider">{part.language}</span>
-                                                            <button 
+                                                            <button
                                                                 className="flex items-center gap-1 text-[11px] text-outline-variant hover:text-surface transition-colors"
                                                                 onClick={() => navigator.clipboard.writeText(part.content)}
                                                             >
