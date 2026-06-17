@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, status, Request, HTTPException
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 import os
@@ -27,13 +28,12 @@ async def chat(payload: SendMessageRequest, request:Request, db:Session=Depends(
         
         chat_service.save_chat_message(payload.room_id, "USER", payload.content, db)
 
-        llm_response = await chat_service.send_message_to_llm(payload.content)
-
-        chat_service.save_chat_message(payload.room_id, "AI", llm_response, db)
+        return StreamingResponse(
+            chat_service.send_message_to_llm(payload.content, payload.room_id, db),
+            media_type="text/event-stream"
+        )
 
         #db.commit()
-        return llm_response
-
     except Exception as e:
         #db.rollback()
         print(f"[트랜잭션 롤백] 원인: {e}")
