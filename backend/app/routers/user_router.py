@@ -19,7 +19,6 @@ async def chat(payload: SendMessageRequest, request:Request, db:Session=Depends(
     # 세션에서 member_no 가져옴
     user_info = request.session.get("user")
     member_no = user_info.get("member_no")
-    print("🔥 세션에서 꺼낸 회원번호:", member_no)
 
     if not member_no:
         # 세션이 없으면 에러를 뱉도록 방어 로직 추가
