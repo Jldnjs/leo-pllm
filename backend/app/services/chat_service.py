@@ -99,6 +99,7 @@ class ChatService:
                         
         print(f"AI : {complete_answer}")
         self.save_chat_message(room_id,"AI",complete_answer,db)
+        db.commit()
 
     def get_or_create_room(self,db:Session, room_id:str):
         room = db.query(Chat_Sessions).filter(Chat_Sessions.session_id == room_id).first()
@@ -117,7 +118,7 @@ class ChatService:
             member_no=member_no,
             title=title
         )
-        #db.add(new_room)
+        db.add(new_room)
         print(new_room)
 
         return {"success":True,"message":"채팅방 생성 성공"}
@@ -128,7 +129,7 @@ class ChatService:
             gubun=gubun,
             message=message
         )
-        #db.add(new_message)
+        db.add(new_message)
         print(room_id)
         print(gubun)
         print(message)
