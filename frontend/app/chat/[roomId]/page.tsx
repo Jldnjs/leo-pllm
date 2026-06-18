@@ -55,6 +55,7 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
             const response = await fetch(`${apiUrl}/user/chat/sendMessage`, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
+                credentials: "include",
                 body: JSON.stringify({
                     room_id: roomId,
                     content: content.trim()

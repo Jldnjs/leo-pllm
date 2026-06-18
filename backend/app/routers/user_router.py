@@ -16,9 +16,15 @@ load_dotenv()
 
 @user_router.post("/chat/sendMessage")
 async def chat(payload: SendMessageRequest, request:Request, db:Session=Depends(get_db)):
-    # 세션에서 memebr_no 가져옴
-    member_no = request.session.get("memebr_no")
+    # 세션에서 member_no 가져옴
+    user_info = request.session.get("user")
+    member_no = user_info.get("member_no")
+    print("🔥 세션에서 꺼낸 회원번호:", member_no)
 
+    if not member_no:
+        # 세션이 없으면 에러를 뱉도록 방어 로직 추가
+        raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
+        
     chat_service = ChatService()
 
     try:
@@ -27,15 +33,14 @@ async def chat(payload: SendMessageRequest, request:Request, db:Session=Depends(
             chat_service.save_chat_room(payload.room_id,member_no, title, db)
         
         chat_service.save_chat_message(payload.room_id, "USER", payload.content, db)
+        db.commit()
 
         return StreamingResponse(
             chat_service.send_message_to_llm(payload.content, payload.room_id, db),
             media_type="text/event-stream"
         )
-
-        #db.commit()
     except Exception as e:
-        #db.rollback()
+        db.rollback()
         print(f"[트랜잭션 롤백] 원인: {e}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="LLM 통신 또는 DB 저장 중 오류 발생")
 
