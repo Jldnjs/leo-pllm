@@ -76,11 +76,20 @@ class ChatService:
             "당신은 유저의 질문에 친절하게 대답하는 챗봇입니다. 답변은 한국어로만 해야합니다. "
             "코드를 답변에 포함할 때는 반드시 ```python ... ``` 처럼 마크다운 백틱 문법으로 감싸서 출력."
         )
-        full_prompt = f"{system_prompt}\n\n{request}"
+
+        messages_payload = [{"role": "system", "content": system_prompt}]
+
+        past_history = self.get_chat_message_history(room_id=room_id, limit=10,db=db)
+        #print(f"past_history : {past_history}")
+        messages_payload.extend(past_history)
+
+        messages_payload.append({"role": "user", "content": request})
+
+        # full_prompt = f"{system_prompt}\n\n{request}"
 
         payload = {
             "model": self.OLLAMA_MODEL, 
-            "prompt": full_prompt,
+            "messages": messages_payload,
             "stream": True
         }
 
@@ -91,13 +100,15 @@ class ChatService:
                 async for line in response.aiter_lines():
                     if line:
                         chunk_data = json.loads(line)
-                        chunk_text = chunk_data.get("response","")
-                        complete_answer += chunk_text
+                        #chunk_text = chunk_data.get("response","")
+                        chunk_message = chunk_data.get("message", {})
+                        chunk_text = chunk_message.get("content", "")
+                        if chunk_text:
+                            complete_answer += chunk_text
+                            safe_data = json.dumps({"text": chunk_text}, ensure_ascii=False)
 
-                        safe_data = json.dumps({"text": chunk_text}, ensure_ascii=False)
                         yield f"data:{safe_data}\n\n"
                         
-        print(f"AI : {complete_answer}")
         self.save_chat_message(room_id,"AI",complete_answer,db)
         db.commit()
 
@@ -110,17 +121,12 @@ class ChatService:
 
 
     def save_chat_room(self,room_id:str,member_no:str,title:str,db:Session) -> dict:
-        print(room_id)
-        print(member_no)
-        print(title)
         new_room = Chat_Sessions(
             session_id=room_id,
             member_no=member_no,
             title=title
         )
         db.add(new_room)
-        print(new_room)
-
         return {"success":True,"message":"채팅방 생성 성공"}
 
     def save_chat_message(self,room_id:str, gubun:str, message:str, db:Session) -> dict:
@@ -130,8 +136,24 @@ class ChatService:
             message=message
         )
         db.add(new_message)
-        print(room_id)
-        print(gubun)
-        print(message)
 
         return {"success":True,"message":"메세지 저장 성공"}
+    
+    # 채팅 히스토리 가져오는 함수
+    def get_chat_message_history(self, room_id:str, limit:int, db:Session) -> list:
+        recent_messages = db.query(Chat_Message).filter(Chat_Message.session_id == room_id).order_by(Chat_Message.message_id.asc()).limit(limit).all()
+        
+        if limit:
+            if recent_messages and recent_messages[0].gubun == "AI":
+                recent_messages.pop(0)
+        
+        # llm 읽을수 있는 딕셔너리형태로 변환
+        formatted_history = []
+        for msg in recent_messages:
+            role ="user" if msg.gubun == "USER" else "assistant"
+            formatted_history.append({"role" : role, "content":msg.message})
+        
+        return formatted_history
+
+
+
