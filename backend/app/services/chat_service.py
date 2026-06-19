@@ -1,3 +1,4 @@
+from app.core import database
 import os
 import json
 import httpx  
@@ -14,33 +15,37 @@ class ChatService:
 
     async def make_room_title(self, request: str) -> str:  
         system_prompt = (
-            "당신은 제목생성봇입니다. 한국어로 유저의 질문의 제목을 만들어줘. 최대 15글자로 제한해줘."
-            "JSON 포맷으로 `message` 키 값에 담아서 리턴해야 합니다."
+        "당신은 채팅방 제목 생성 봇입니다. 유저의 질문을 보고 핵심만 파악하여 최대 10글자의 한국어 제목을 지어주세요. "
+        "주의: 따옴표, 마침표, JSON 포맷, 인사말 등은 절대 넣지 말고 오직 '제목 텍스트'만 출력하세요."
         )
-        full_prompt = f"{system_prompt}\n\n{request}"
+        messages_payload = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": request}
+        ]
 
         payload = {
             "model": self.OLLAMA_MODEL, 
-            "prompt": full_prompt,
-            "format": "json",
+            "messages": messages_payload,
             "stream": False
         }
 
-        async with httpx.AsyncClient() as client:
-            res = await client.post(self.OLLAMA_URL, json=payload, timeout=None)
-            result = res.json()
-        
-        response_text = result.get("response", "")
-        json_match = re.search(r"\{.*\}", response_text, re.DOTALL)
-        if json_match:
-            try:
-                llm_json = json.loads(json_match.group(0))
-                return llm_json.get("message", "")
-            except (json.JSONDecodeError, KeyError):
-                pass
-        return response_text
+        try:
+            async with httpx.AsyncClient() as client:
+                res = await client.post(self.OLLAMA_URL, json=payload, timeout=None)
+                result = res.json()
+            
+            message_data = result.get("message", {})
+            title = message_data.get("content", "").strip()
+            
+            title = title.replace('"', '').replace("'", "")
+            
+            return title if title else "새로운 대화" 
 
-    # json형태로 'message'라는 키값에 담아서 리턴하는 함수.
+        except Exception as e:
+            print(f"제목 생성 중 에러 발생: {e}")
+            return "새로운 대화"
+
+    # json형태로 'message'라는 키값에 담아서 리턴하는 함수. /generate api방식
     async def send_message_to_llm_json(self, request: str) -> str:  
         system_prompt = (
             "당신은 유저의 질문에 친절하게 대답하는 챗봇입니다. 답변은 한국어로만 해야합니다. "
@@ -154,6 +159,17 @@ class ChatService:
             formatted_history.append({"role" : role, "content":msg.message})
         
         return formatted_history
+    
+    def get_chat_list(self,db:Session,member_no:str) -> list:
+        chat_list = db.query(Chat_Sessions).filter(Chat_Sessions.member_no == member_no).order_by(Chat_Sessions.chat_date.desc()).all()
+        chat_list_json = []
+        for chat in chat_list:
+            chat_list_json.append({
+                "id": chat.session_id,
+                "title": chat.title
+            })
+        print("chat_list_json : ", chat_list_json)
+        return chat_list_json
 
 
 

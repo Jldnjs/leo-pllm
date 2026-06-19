@@ -43,7 +43,18 @@ async def chat(payload: SendMessageRequest, request:Request, db:Session=Depends(
         print(f"[트랜잭션 롤백] 원인: {e}")
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="LLM 통신 또는 DB 저장 중 오류 발생")
 
+@user_router.get("/chat/list")
+async def get_chat_list(request:Request, db:Session = Depends(get_db)):
+    chat_service = ChatService()
 
+    user_info = request.session.get("user")
+    member_no = user_info.get("member_no")
+    print(f"member_no:{member_no}")
+    if not member_no:
+        raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
+    
+    chat_list = chat_service.get_chat_list(db, member_no)
+    return chat_list
 
 
 
