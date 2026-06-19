@@ -27,7 +27,9 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
 
     const [input, setInput] = useState('');
+    const [isChatListOpen, setIsChatListOpen] = useState(false);
     const [message, setMessage] = useState<{ sender: 'USER' | 'AI', text: string }[]>([]);
+    const [chatList, setChatList] = useState<{ id: string, title: string }[]>([]);
 
     useEffect(() => {
         const firstMsg = sessionStorage.getItem('temp_first_msg');
@@ -40,9 +42,33 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
             sendMessage(firstMsg);
 
         }
-    })
+
+        fetchChatList();
+    }, [])
+
+    const fetchChatList = async () => {
+        try {
+            const response = await fetch(`${apiUrl}/user/chat/list`, {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "include",
+            });
+
+            if (!response.ok) throw new Error("채팅 목록을 불러오지 못했습니다.");
+
+            const data = await response.json();
+            setChatList(data);
+
+        } catch (error: any) {
+            console.error("채팅 목록 에러: ", error);
+            alert(error.message);
+        }
+    }
 
     const sendMessage = async (content: string) => {
+        const isFirstMessage = message.length === 0;
         setMessage((prev) => [
             ...prev,
             { sender: 'USER', text: content },
@@ -106,6 +132,10 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
                 }
             }
 
+            if (isFirstMessage) {
+                fetchChatList();
+            }
+
         } catch (error) {
             console.log(error)
             alert("메시지를 보내는 중 오류가 발생했습니다.");
@@ -133,9 +163,29 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
                     새 채팅
                 </button>
                 <nav className="flex-1 space-y-1">
-                    <div className="flex items-center gap-3 px-4 py-3 text-on-surface border-l-4 border-secondary font-bold bg-surface-container-high">
-
-                        <span className="text-sm">채팅 목록</span>
+                    <div>
+                        <div onClick={() => setIsChatListOpen(!isChatListOpen)}
+                            className={`flex items-center justify-between gap-3 px-4 py-3 cursor-pointer transition-colors duration-200
+                                    ${isChatListOpen
+                                    ? 'text-on-surface border-l-4 border-secondary font-bold bg-surface-container-high'
+                                    : 'text-on-surface-variant hover:bg-surface-container font-medium' // 닫혔을 때 (기존 '라이브러리' 스타일)
+                                }`}>
+                            <span className="text-sm">채팅 목록</span>
+                        </div>
+                        <div>
+                            {isChatListOpen && (
+                                <ul className="flex flex-col py-2">
+                                    {chatList.map((chat) => (
+                                        <li
+                                            key={chat.id}
+                                            className="px-8 py-2 text-sm text-on-surface-variant hover:bg-surface-container cursor-pointer truncate"
+                                        >
+                                            {chat.title}
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
                     </div>
                     <div className="flex items-center gap-3 px-4 py-3 text-on-surface-variant hover:bg-surface-container transition-colors duration-200 cursor-pointer">
 
