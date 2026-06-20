@@ -4,6 +4,8 @@ import { useState, useEffect, useRef } from "react"
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import { use } from 'react';
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 const parseMessageContent = (text: string) => {
     if (!text) return [];
@@ -43,8 +45,37 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
 
         }
 
+        fetchMessageHistory();
         fetchChatList();
     }, [])
+
+    const handleChatRoomClick = (newRoomId: string) => {
+        router.push(`/chat/${newRoomId}`);
+    }
+
+    const fetchMessageHistory = async () => {
+        try {
+            const response = await fetch(`${apiUrl}/user/chat/message/${roomId}`, {
+                method: "GET",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                credentials: "include",
+            })
+
+            if (!response.ok) throw new Error("채팅 기록을 불러오지 못했습니다.");
+
+            const data = await response.json();
+            const formattedMessages = data.map((item: any) => ({
+                sender: item.role === 'user' ? 'USER' : 'AI',
+                text: item.content
+            }));
+            setMessage(formattedMessages);
+        } catch (error: any) {
+            console.error("채팅 기록 에러: ", error);
+            alert(error.message);
+        }
+    }
 
     const fetchChatList = async () => {
         try {
@@ -178,6 +209,7 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
                                     {chatList.map((chat) => (
                                         <li
                                             key={chat.id}
+                                            onClick={() => handleChatRoomClick(chat.id)}
                                             className="px-8 py-2 text-sm text-on-surface-variant hover:bg-surface-container cursor-pointer truncate"
                                         >
                                             {chat.title}
@@ -258,34 +290,50 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
                             return (
                                 <div key={index} className={isUser ? "flex flex-row-reverse items-start gap-4 max-w-3xl ml-auto" : "flex items-start gap-4 max-w-3xl"}>
                                     <div className={`flex flex-col gap-2 w-full ${isUser ? "items-end" : "items-start"}`}>
-                                        {parts.map((part, partIdx) => {
-                                            if (part.type === "code") {
-                                                return (
-                                                    <div key={partIdx} className="rounded-lg overflow-hidden bg-[#1a1a1a] border border-outline shadow-xl my-2 w-full">
-                                                        <div className="bg-[#2a2a2a] px-4 py-2 flex justify-between items-center border-b border-[#3a3a3a]">
-                                                            <span className="text-[11px] text-outline-variant font-mono uppercase tracking-wider">{part.language}</span>
-                                                            <button
-                                                                className="flex items-center gap-1 text-[11px] text-outline-variant hover:text-surface transition-colors"
-                                                                onClick={() => navigator.clipboard.writeText(part.content)}
-                                                            >
-                                                                <span className="material-symbols-outlined text-[14px]">content_copy</span>
-                                                                Copy Code
-                                                            </button>
-                                                        </div>
-                                                        <pre className="p-6 text-[13px] leading-relaxed overflow-x-auto code-syntax">
-                                                            <code className="text-white whitespace-pre">{part.content}</code>
-                                                        </pre>
-                                                    </div>
-                                                );
-                                            } else {
-                                                if (!part.content.trim()) return null;
-                                                return (
-                                                    <div key={partIdx} className={isUser ? "bg-secondary p-5 rounded-xl text-surface shadow-md max-w-max" : "bg-surface-container-high p-5 rounded-xl shadow-md max-w-max"}>
-                                                        <p className="text-sm leading-relaxed whitespace-pre-wrap">{part.content}</p>
-                                                    </div>
-                                                );
-                                            }
-                                        })}
+
+                                        {isUser ? (
+                                            <div className="bg-secondary p-5 rounded-xl text-surface shadow-md max-w-max">
+                                                <p className="text-sm leading-relaxed whitespace-pre-wrap">{msg.text}</p>
+                                            </div>
+                                        ) : (
+                                            <div className="bg-surface-container-high p-5 rounded-xl shadow-md max-w-max w-full text-on-surface prose prose-sm max-w-none prose-invert">
+                                                <ReactMarkdown
+                                                    remarkPlugins={[remarkGfm]}
+                                                    components={{
+                                                        code({ node, className, children, ...props }) {
+                                                            const match = /language-(\w+)/.exec(className || '');
+                                                            const language = match ? match[1] : 'code';
+                                                            const isBlock = match || String(children).includes('\n');
+
+                                                            return isBlock ? (
+                                                                <div className="rounded-lg overflow-hidden bg-[#1a1a1a] border border-outline shadow-xl my-2 w-full">
+                                                                    <div className="bg-[#2a2a2a] px-4 py-2 flex justify-between items-center border-b border-[#3a3a3a]">
+                                                                        <span className="text-[11px] text-outline-variant font-mono uppercase tracking-wider">{language}</span>
+                                                                        <button
+                                                                            className="flex items-center gap-1 text-[11px] text-outline-variant hover:text-surface transition-colors"
+                                                                            onClick={() => navigator.clipboard.writeText(String(children).replace(/\n$/, ''))}
+                                                                        >
+                                                                            <span className="material-symbols-outlined text-[14px]">content_copy</span>
+                                                                            Copy Code
+                                                                        </button>
+                                                                    </div>
+                                                                    <pre className="p-6 text-[13px] leading-relaxed overflow-x-auto code-syntax">
+                                                                        <code className="text-white whitespace-pre" {...props}>{children}</code>
+                                                                    </pre>
+                                                                </div>
+                                                            ) : (
+                                                                /* 문장 중간에 들어가는 `짧은 코드` 디자인 */
+                                                                <code className="bg-surface-container px-1.5 py-0.5 rounded text-sm font-mono text-[#ff8b8b]" {...props}>
+                                                                    {children}
+                                                                </code>
+                                                            );
+                                                        }
+                                                    }}
+                                                >
+                                                    {msg.text}
+                                                </ReactMarkdown>
+                                            </div>
+                                        )}
                                     </div>
                                 </div>
                             );

@@ -56,6 +56,14 @@ async def get_chat_list(request:Request, db:Session = Depends(get_db)):
     chat_list = chat_service.get_chat_list(db, member_no)
     return chat_list
 
+@user_router.get("/chat/message/{roomId}")
+def get_chat_message(roomId:str, db:Session=Depends(get_db)):
+    chat_service = ChatService()
+
+    chat_message_list = chat_service.get_chat_message_history(roomId,None,db)
+    print(f"chat_message_list : {chat_message_list}")
+
+    return chat_message_list
 
 
     
