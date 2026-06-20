@@ -57,6 +57,10 @@ export default function ChatPage() {
         router.push(`/chat/${newRoomId}`);
     }
 
+    const handleChatRoomClick = (newRoomId: string) => {
+        router.push(`/chat/${newRoomId}`);
+    }
+
     //화면 로딩되자마자 실행
     useEffect(() => {
         fetchChatList();
@@ -91,6 +95,7 @@ export default function ChatPage() {
                                     {chatList.map((chat) => (
                                         <li
                                             key={chat.id}
+                                            onClick={() => handleChatRoomClick(chat.id)}
                                             className="px-8 py-2 text-sm text-on-surface-variant hover:bg-surface-container cursor-pointer truncate"
                                         >
                                             {chat.title}
