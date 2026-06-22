@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from 'next/navigation';
 
 interface SimpleUser {
     member_no: number;
@@ -13,6 +14,8 @@ interface SimpleUser {
 }
 
 export default function AdminPage() {
+
+    const router = useRouter();
     // 우측 등록 패널 열림/닫힘 상태 관리
     const [isPanelOpen, setIsPanelOpen] = useState(false);
 
@@ -25,6 +28,24 @@ export default function AdminPage() {
     const [users, setUsers] = useState<SimpleUser[]>([]);
 
     const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+    const handleLogout = async () => {
+        try {
+            const res = await fetch(`${apiUrl}/logout`, {
+                method: "POST",
+                credentials: "include"
+            });
+            if (res.ok) {
+                alert("로그아웃 되었습니다.");
+                router.push("/");
+            } else {
+                alert("로그아웃 처리에 실패하였습니다.")
+            }
+        } catch (err) {
+            console.error("로그아웃 실패 : ", err);
+            alert("로그아웃 처리에 실패하였습니다.");
+        }
+    }
 
     // 직원 리스트
     const fetchMembers = async () => {
@@ -128,7 +149,7 @@ export default function AdminPage() {
                 </div>
                 <div className="flex items-center gap-6">
                     <button className="material-symbols-outlined text-on-surface-variant hover:text-primary transition-all">notifications</button>
-                    <button className="material-symbols-outlined text-on-surface-variant hover:text-primary transition-all">Sign out</button>
+                    <button className="material-symbols-outlined text-on-surface-variant hover:text-primary transition-all" onClick={handleLogout}>Sign out</button>
                 </div>
             </header>
 
