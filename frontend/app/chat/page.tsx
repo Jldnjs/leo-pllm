@@ -12,6 +12,26 @@ export default function ChatPage() {
     const [isChatListOpen, setIsChatListOpen] = useState(false);
     const [chatList, setChatList] = useState<{ id: string, title: string }[]>([]);
 
+
+    const handleLogout = async () => {
+        try {
+            const res = await fetch(`${apiUrl}/logout`, {
+                method: "POST",
+                credentials: "include"
+            });
+
+            if (res.ok) {
+                alert('로그아웃 되었습니다.');
+                router.push('/')
+            } else {
+                alert('로그아웃 처리에 실패하였습니다.');
+            }
+        } catch (err) {
+            console.error("로그아웃 실패", err)
+            alert("로그아웃 처리에 실패하였습니다.")
+        }
+    }
+
     const fetchChatList = async () => {
         try {
             const response = await fetch(`${apiUrl}/user/chat/list`, {
@@ -147,7 +167,7 @@ export default function ChatPage() {
                 <div className="flex items-center gap-6">
                     <div className="flex items-center gap-4 border-l border-outline-variant pl-6">
                         <span className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all">notifications</span>
-                        <span className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all">help_outline</span>
+                        <span className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all" onClick={handleLogout}>logout</span>
                         <div className="relative w-8 h-8 rounded-full border border-outline-variant overflow-hidden">
                             <Image
                                 src="https://lh3.googleusercontent.com/aida-public/AB6AXuDglWpIPTueWbqpnYoRX0LPpbIxBNa78PnHXxtIZPe027OAe3V8etXtbPttrocs_-pVpceQJGyg1KxLGVUM7lswb7caoGjFO8KlvJFyVb6T_T4_naO-qZd5bUbhCNZ1zV38ufpHClNhGTcNRnRxqW1y2fRjNQbZkcVTdD1Mt6uuhqlBD1-8u5EwBMjFAFQUX1tupcwv23U7UgP6qNkUmbE8H4x4QmRyiOumARUInb6dqhFQwkNnT-3uO6zJyt-wBN7CVTwnU1n5Yvil"

@@ -42,5 +42,10 @@ async def login(data: LoginRequest, request: Request, db: Session = Depends(get_
     print("로그인실패")
     raise HTTPException(status_code=401, detail=result["message"])
 
+@app.post("/logout")
+async def logout(request:Request):
+    request.session.clear()
+    return {"message":"로그아웃 되었습니다."}
+
 app.include_router(router)
 app.include_router(user_router)
