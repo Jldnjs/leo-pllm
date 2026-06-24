@@ -5,8 +5,8 @@ from pydantic import BaseModel
 rag_router = APIRouter(prefix="/api/rag", tags=["RAG"])
 
 # ChromaDB 디렉토리 연결
-CHROMA_PATH = "./chroma_storage"
-chroma_client = chromadb.PresistentClient(path=CHROMA_PATH)
+CHROMA_PATH = "../chroma_storage"
+chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
 
 # 생성한 컬렉션 명과 일치해야함
 COLLECTION_NAME = "leo_pdf_knowledge"
@@ -58,7 +58,7 @@ def retrieve_relevant_context(query_text:str, n_results: int=1)->str:
     return context_str.strip()
 
 
-@rag_router.port("/search")
+@rag_router.post("/search")
 async def serarch_vector_db(payload: QueryRequest):
     if not collection:
         raise HTTPException(status_code=500, detail = "벡터 DB 초기화 실패")
