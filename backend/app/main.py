@@ -8,6 +8,7 @@ from app.schemas.auth_schema import LoginRequest
 from app.core.database import get_db
 from app.routers.admin_router import router
 from app.routers.user_router import user_router
+from app.routers.retriever import rag_router
 
 app = FastAPI()
 auth_service = AuthService()
@@ -49,3 +50,4 @@ async def logout(request:Request):
 
 app.include_router(router)
 app.include_router(user_router)
+app.include_router(rag_router)
