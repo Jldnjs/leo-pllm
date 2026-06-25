@@ -1,6 +1,7 @@
 import os
 from pypdf import PdfReader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+from chromadb.utils import embedding_functions
 import chromadb
 
 def run_pdf_rag_ingest():
@@ -36,14 +37,23 @@ def run_pdf_rag_ingest():
     
     # ChromDB 연결 및 컬렉션 생성
     chrome_client = chromadb.PersistentClient(path="./chroma_storage")
+
+    # [추가] 영어모델 대신 한국어 특화 HuggingFace 모델함수 정의
+    ko_embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
+        model_name = "jhgan/ko-sroberta-multitask"
+    )
     
     # 초기화 후 재적재를 위해 기존서랍 있으면 삭제
     try :
         chrome_client.delete_collection(name="leo_pdf_knowledge")
     except Exception as e:
         pass
-    
-    collection = chrome_client.get_or_create_collection(name="leo_pdf_knowledge")
+    #[추가] 한글 임베딩 함수를 매개변수로 던짐
+    collection = chrome_client.get_or_create_collection(
+        name="leo_pdf_knowledge",
+        embedding_function = ko_embedding_fn
+    )
+    # collection = chrome_client.get_or_create_collection(name="leo_pdf_knowledge")
 
     chunk_ids = [f"pdf_chunk_{i:03d}" for i in range(1,len(chunks) + 1)]
 
