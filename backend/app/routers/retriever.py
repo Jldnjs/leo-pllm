@@ -1,6 +1,7 @@
 import chromadb
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
+from chromadb.utils import embedding_functions
 
 rag_router = APIRouter(prefix="/api/rag", tags=["RAG"])
 
@@ -8,11 +9,21 @@ rag_router = APIRouter(prefix="/api/rag", tags=["RAG"])
 CHROMA_PATH = "../chroma_storage"
 chroma_client = chromadb.PersistentClient(path=CHROMA_PATH)
 
+#[수정] sentence-transformers 라이브러리의 EmbeddingFunction 사용 (인젝터와 같은 한글임베딩 모델 함수)
+ko_embedding_fn = embedding_functions.SentenceTransformerEmbeddingFunction(
+    model_name = "jhgan/ko-sroberta-multitask"
+)   
+
 # 생성한 컬렉션 명과 일치해야함
 COLLECTION_NAME = "leo_pdf_knowledge"
 
+#[수정] 불러올때도 한글모델 규격으로 연동 명시
 try:
-    collection = chroma_client.get_collection(name=COLLECTION_NAME)
+    collection = chroma_client.get_or_create_collection(
+        name=COLLECTION_NAME,
+        embedding_function = ko_embedding_fn
+    )
+    #collection = chroma_client.get_collection(name=COLLECTION_NAME)
 except Exception as e:
     collection = None
     raise HTTPException(status_code=500, detail=f"컬렉션 로드 실패 : {e}")
@@ -39,7 +50,7 @@ def retrieve_relevant_context(query_text:str, n_results: int=1)->str:
 
     #ChromaDB에 의미기반 유사도 쿼리(select)
     results = collection.query(
-        query_text = [query_text],
+        query_texts = [query_text],
         n_results= n_results
     )
 
@@ -65,8 +76,8 @@ async def serarch_vector_db(payload: QueryRequest):
 
     try:
         formatted_context = retrieve_relevant_context(
-                query_text=payload.payload.question,
-                n_results=payload.payload.n_results
+                query_text=payload.question,
+                n_results=payload.n_results
             )
         return {
             "success":True,
