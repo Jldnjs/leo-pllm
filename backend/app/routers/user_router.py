@@ -27,6 +27,7 @@ async def chat(payload: SendMessageRequest, request:Request, db:Session=Depends(
     chat_service = ChatService()
 
     try:
+        #테스트용 임시 주석
         if chat_service.get_or_create_room(db, payload.room_id):
             title = await chat_service.make_room_title(payload.content)
             chat_service.save_chat_room(payload.room_id,member_no, title, db)
