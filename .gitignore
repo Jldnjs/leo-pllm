@@ -2,6 +2,7 @@
 __pycache__/
 *.py[codz]
 *$py.class
+*.pyc
 
 # C extensions
 *.so
@@ -156,6 +157,7 @@ venv/
 ENV/
 env.bak/
 venv.bak/
+.env*.local
 
 # Spyder project settings
 .spyderproject
@@ -219,3 +221,9 @@ __marimo__/
 
 # Vector DB local storage
 chroma_storage/
+
+# Frontend dependencies & build outputs
+node_modules/
+.next/
+out/
+*.tsbuildinfo

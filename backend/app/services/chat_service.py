@@ -6,6 +6,7 @@ import re
 from dotenv import load_dotenv
 from sqlalchemy.orm import Session
 from app.models.chat_models import Chat_Sessions, Chat_Message # 나중에 DB 저장 시 사용
+from app.routers.retriever import retrieve_relevant_context
 
 load_dotenv()
 
@@ -77,10 +78,35 @@ class ChatService:
     
     # StreamingResponse를 사용한 답변 방식
     async def send_message_to_llm(self, request: str, room_id: str, db: Session) -> str:  
-        system_prompt = (
-            "당신은 유저의 질문에 친절하게 대답하는 챗봇입니다. 답변은 한국어로만 해야합니다. "
-            "코드를 답변에 포함할 때는 반드시 ```python ... ``` 처럼 마크다운 백틱 문법으로 감싸서 출력."
-        )
+        
+        # =====인텐트 분류 시작==================
+        intent = await self.classify_intent(request)
+
+        if intent == "WIKI":
+            print(f"🎯 [라우팅 시그널] 사내 규정 질문 감지 -> RAG 엔진(ChromaDB) 가동")
+            context_documents = retrieve_relevant_context(query_text=request, n_results=1)
+            
+            # 📌 [프롬프트 엔지니어링 최적화] 로컬 모델이 무한 루프 안 돌도록 지시사항 명확화
+            system_prompt = f"""너는 Leopard 테크팀의 사내 백엔드 운영 지원 챗봇이야.
+            제공된 [사내 지침서] 내용을 기반으로 유저의 질문에 친절하게 답변해줘.
+
+            ⚠️ 답변 규칙:
+            1. 반드시 아래 [사내 지침서]에 명시된 팩트만을 근거로 답변해야 해.
+            2. 만약 [사내 지침서] 내용을 아무리 뒤져봐도 유저가 질문한 내용과 관련된 지침이 전혀 없다면, 억지로 거짓말을 지어내지 마라. 대신 딱 한 문장으로 "제가 가진 사내 가이드북 지침에서는 관련된 정보를 찾을 수 없습니다. 팀장님이나 시니어 개발자분께 확인을 요청해 주세요." 라고 정중하게 답변을 끝마쳐줘.
+
+            [사내 지침서]:
+            {context_documents}
+
+            유저 질문: {request}
+            답변:"""
+        else:
+            print(f"🌐 [라우팅] 일반/일상 질문 감지 -> RAG 우회, 순수 LLM 처리")
+            system_prompt = (
+                "당신은 유저의 질문에 친절하게 대답하는 챗봇입니다. 답변은 한국어로만 해야합니다. "
+                "코드를 답변에 포함할 때는 반드시 ```python ... ``` 처럼 마크다운 백틱 문법으로 감싸서 출력."
+            )
+
+        # =====인텐트 분류 끝=====================
 
         messages_payload = [{"role": "system", "content": system_prompt}]
 
@@ -111,8 +137,7 @@ class ChatService:
                         if chunk_text:
                             complete_answer += chunk_text
                             safe_data = json.dumps({"text": chunk_text}, ensure_ascii=False)
-
-                        yield f"data:{safe_data}\n\n"
+                            yield f"data:{safe_data}\n\n"
                         
         self.save_chat_message(room_id,"AI",complete_answer,db)
         db.commit()
@@ -170,6 +195,45 @@ class ChatService:
             })
         print("chat_list_json : ", chat_list_json)
         return chat_list_json
+
+    async def classify_intent(self, user_message:str) -> str:
+        """
+            [인텐트 라우터 검문소]
+            유저의 질문이 '사내 가이드북/에러 가이드' 관련인지(WIKI),
+            '일상대화/일반지식' 관련인지(GENERAL) 분류하는 함수
+        """
+        classification_propt = f"""너는 입력된 문장의 의도(Intent)를 분류하는 백엔드 라우팅 시스템이야.
+                            다음 유저의 질문을 분석해서, 질문이 '회사 규정, 배포 프로세스, Git 브랜치 규칙, 결제 API 에러 대응'처럼 
+                            [사내 지침서나 시스템 매뉴얼에 관련한 구체적인 질문]이라면 오직 'WIKI'라고만 답해라.
+                            반면, '인사말, 맞춤법 검사, 일상적인 대화, 일반적인 프로그래밍 기초 상식'에 대한 질문이라면 
+                            오직 'GENERAL'이라고만 답해라.
+                            설명, 마침표, 기호 등 아무것도 붙이지 말고 오직 단어 딱 하나만 반환해라. (WIKI 또는 GENERAL)
+                            유저 질문: "{user_message}"
+                            의도 분류 결과:"""
+        payload = {
+            "model":self.OLLAMA_MODEL,
+            "messages":[{"role":"user","content":classification_propt}],
+            "stream":False,
+            "options":{
+                "temperature": 0.7,        # 📌 0.3도 낮다! 0.7로 올려서 대화의 유연성 확보 (뇌 가두리 탈출)
+                "repeat_penalty": 1.5,     # 📌 반복 벌점을 1.5로 개빡세게 올려서 똑같은 말 반복 차단
+                "repeat_last_n": 64,       # 📌 최근 64개 토큰을 감시하면서 중복 필터링
+                "top_p": 0.9
+            }
+        }
+
+        try:
+            async with httpx.AsyncClient() as client:
+                response = await client.post(self.OLLAMA_URL, json=payload, timeout=5.0)
+                if response.status_code == 200:
+                    result = response.json()
+                    intent_result = result.get("message",{}).get("content","").strip()
+                    if "WIKI" in intent_result.upper():
+                        return "WIKI"
+                return "GENERAL"
+        except Exception as e:
+            print("[인텐트 분류 오류]", e)
+            return "GENERAL"
 
 
 
