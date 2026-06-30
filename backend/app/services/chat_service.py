@@ -1,18 +1,17 @@
 from app.core import database
-import os
+
 import json
 import httpx  
 import re
-from dotenv import load_dotenv
 from sqlalchemy.orm import Session
+from app.core.config import settings
 from app.models.chat_models import Chat_Sessions, Chat_Message # 나중에 DB 저장 시 사용
 from app.routers.retriever import retrieve_relevant_context
 
-load_dotenv()
 
 class ChatService:
-    OLLAMA_MODEL = os.getenv("OLLAMA_MODEL")
-    OLLAMA_URL = os.getenv("OLLAMA_URL")
+    OLLAMA_MODEL = settings.OLLAMA_MODEL
+    OLLAMA_URL = settings.OLLAMA_URL
 
     async def make_room_title(self, request: str) -> str:  
         system_prompt = (
@@ -193,7 +192,7 @@ class ChatService:
                 "id": chat.session_id,
                 "title": chat.title
             })
-        print("chat_list_json : ", chat_list_json)
+        #print("chat_list_json : ", chat_list_json)
         return chat_list_json
 
     async def classify_intent(self, user_message:str) -> str:

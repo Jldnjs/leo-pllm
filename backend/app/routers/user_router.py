@@ -50,7 +50,6 @@ async def get_chat_list(request:Request, db:Session = Depends(get_db)):
 
     user_info = request.session.get("user")
     member_no = user_info.get("member_no")
-    print(f"member_no:{member_no}")
     if not member_no:
         raise HTTPException(status_code=401, detail="로그인이 필요합니다.")
     
@@ -62,7 +61,6 @@ def get_chat_message(roomId:str, db:Session=Depends(get_db)):
     chat_service = ChatService()
 
     chat_message_list = chat_service.get_chat_message_history(roomId,None,db)
-    print(f"chat_message_list : {chat_message_list}")
 
     return chat_message_list
 
