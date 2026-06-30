@@ -38,7 +38,7 @@ class AuthService:
     
     def saveMember(self, db:Session,payload:SignUpRequest) -> dict:
         existing_user = db.query(User).filter(User.email == payload.email).first()
-        print(f"existing_user : {existing_user}")
+        #print(f"existing_user : {existing_user}")
         print(f"payload : {payload}")
 
         if existing_user:
@@ -74,7 +74,7 @@ class AuthService:
 
     def getMemberList(self, db:Session):
         results = db.query(User.member_no, User.name, User.email, User.role, User.mobile, User.is_active, User.start_date, User.end_date).all() 
-        print(f"results : {results}")
+        #print(f"results : {results}")
         if not results:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
         
