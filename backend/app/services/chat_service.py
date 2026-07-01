@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.models.chat_models import Chat_Sessions, Chat_Message # 나중에 DB 저장 시 사용
 from app.routers.retriever import retrieve_relevant_context
-
+from app.core import client
 
 class ChatService:
     OLLAMA_MODEL = settings.OLLAMA_MODEL
@@ -30,9 +30,14 @@ class ChatService:
         }
 
         try:
-            async with httpx.AsyncClient() as client:
-                res = await client.post(self.OLLAMA_URL, json=payload, timeout=None)
-                result = res.json()
+            # [HTTP 클라이언트 싱글톤화] 리팩토링 전
+            #async with httpx.AsyncClient() as client:
+            #    res = await client.post(self.OLLAMA_URL, json=payload, timeout=None)
+            #    result = res.json()
+
+            # [HTTP 클라이언트 싱글톤화] 리팩토링 후
+            res = await client.http_client.post(self.OLLAMA_URL, json=payload, timeout=None)
+            result = res.json()
             
             message_data = result.get("message", {})
             title = message_data.get("content", "").strip()
@@ -61,9 +66,11 @@ class ChatService:
             "stream": False
         }
 
-        async with httpx.AsyncClient() as client:
-            res = await client.post(self.OLLAMA_URL, json=payload, timeout=None)
-            result = res.json()
+        # async with httpx.AsyncClient() as client:
+        #     res = await client.post(self.OLLAMA_URL, json=payload, timeout=None)
+        #     result = res.json()
+        res = await client.http_client.post(self.OLLAMA_URL, json=payload, timeout=None)
+        result = res.json()
         
         response_text = result.get("response", "")
         json_match = re.search(r"\{.*\}", response_text, re.DOTALL)
@@ -125,18 +132,20 @@ class ChatService:
 
         complete_answer = ""
 
-        async with httpx.AsyncClient() as client:
-            async with client.stream("POST",self.OLLAMA_URL, json=payload, timeout=None) as response:
-                async for line in response.aiter_lines():
-                    if line:
-                        chunk_data = json.loads(line)
-                        #chunk_text = chunk_data.get("response","")
-                        chunk_message = chunk_data.get("message", {})
-                        chunk_text = chunk_message.get("content", "")
-                        if chunk_text:
-                            complete_answer += chunk_text
-                            safe_data = json.dumps({"text": chunk_text}, ensure_ascii=False)
-                            yield f"data:{safe_data}\n\n"
+        # async with httpx.AsyncClient() as client:
+        #     async with client.stream("POST",self.OLLAMA_URL, json=payload, timeout=None) as response:
+        #         async for line in response.aiter_lines():
+        async with client.http_client.stream("POST",self.OLLAMA_URL, json=payload, timeout=None) as response:
+            async for line in response.aiter_lines():
+                if line:
+                    chunk_data = json.loads(line)
+                    #chunk_text = chunk_data.get("response","")
+                    chunk_message = chunk_data.get("message", {})
+                    chunk_text = chunk_message.get("content", "")
+                    if chunk_text:
+                        complete_answer += chunk_text
+                        safe_data = json.dumps({"text": chunk_text}, ensure_ascii=False)
+                        yield f"data:{safe_data}\n\n"
                         
         self.save_chat_message(room_id,"AI",complete_answer,db)
         db.commit()
@@ -222,14 +231,15 @@ class ChatService:
         }
 
         try:
-            async with httpx.AsyncClient() as client:
-                response = await client.post(self.OLLAMA_URL, json=payload, timeout=5.0)
-                if response.status_code == 200:
-                    result = response.json()
-                    intent_result = result.get("message",{}).get("content","").strip()
-                    if "WIKI" in intent_result.upper():
-                        return "WIKI"
-                return "GENERAL"
+            # async with httpx.AsyncClient() as client:
+            #     response = await client.post(self.OLLAMA_URL, json=payload, timeout=5.0)
+            response = await client.http_client.post(self.OLLAMA_URL, json=payload, timeout=5.0)
+            if response.status_code == 200:
+                result = response.json()
+                intent_result = result.get("message",{}).get("content","").strip()
+                if "WIKI" in intent_result.upper():
+                    return "WIKI"
+            return "GENERAL"
         except Exception as e:
             print("[인텐트 분류 오류]", e)
             return "GENERAL"
