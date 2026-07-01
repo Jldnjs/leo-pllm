@@ -3,6 +3,10 @@ from sqlalchemy.orm import Session
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 
+from contextlib import asynccontextmanager
+import httpx
+from app.core import client
+
 from app.services.auth_service import AuthService
 from app.schemas.auth_schema import LoginRequest
 from app.core.database import get_db
@@ -10,7 +14,25 @@ from app.routers.admin_router import router
 from app.routers.user_router import user_router
 from app.routers.retriever import rag_router
 
-app = FastAPI()
+@asynccontextmanager
+async def lifespan(app:FastAPI):
+    # 서버 시작
+    client.http_client = httpx.AsyncClient(
+        timeout=httpx.Timeout(60.0, connect=10.0),
+        limits = httpx.Limits(max_keepalive_connections=20, max_connections = 100)
+    )
+
+    print("전역 HTTP클라이언트 커넥션 풀 생성완료")
+
+    yield #이 시점동안 fastapi서버 실행
+
+    # 서버 종료
+    if client.http_client:
+        await client.http_client.aclose()
+        print("전역 HTTP클라이언트 커넥션 풀 종료")
+
+
+app = FastAPI(lifespan=lifespan)
 auth_service = AuthService()
 
 # CORS 설정
