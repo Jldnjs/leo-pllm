@@ -271,24 +271,15 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
                         />
                     </div>
                     <nav className="hidden md:flex items-center gap-6">
-                        <a className="text-on-surface-variant text-xs hover:text-primary transition-all" href="#">Docs</a>
+                        {/* <a className="text-on-surface-variant text-xs hover:text-primary transition-all" href="#">Docs</a>
                         <a className="text-on-surface-variant text-xs hover:text-primary transition-all" href="#">Support</a>
-                        <a className="text-on-surface-variant text-xs hover:text-primary transition-all" href="#">Enterprise</a>
+                        <a className="text-on-surface-variant text-xs hover:text-primary transition-all" href="#">Enterprise</a> */}
                     </nav>
                 </div>
                 <div className="flex items-center gap-6">
                     <div className="flex items-center gap-4 border-l border-outline-variant pl-6">
-                        <span className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all">notifications</span>
                         <span className="material-symbols-outlined text-on-surface-variant cursor-pointer hover:text-primary transition-all" onClick={handleLogout}>logout</span>
-                        <div className="relative w-8 h-8 rounded-full border border-outline-variant overflow-hidden">
-                            <Image
-                                src="https://lh3.googleusercontent.com/aida-public/AB6AXuDglWpIPTueWbqpnYoRX0LPpbIxBNa78PnHXxtIZPe027OAe3V8etXtbPttrocs_-pVpceQJGyg1KxLGVUM7lswb7caoGjFO8KlvJFyVb6T_T4_naO-qZd5bUbhCNZ1zV38ufpHClNhGTcNRnRxqW1y2fRjNQbZkcVTdD1Mt6uuhqlBD1-8u5EwBMjFAFQUX1tupcwv23U7UgP6qNkUmbE8H4x4QmRyiOumARUInb6dqhFQwkNnT-3uO6zJyt-wBN7CVTwnU1n5Yvil"
-                                alt="Executive User Profile"
-                                fill
-                                sizes="32px"
-                                className="object-cover"
-                            />
-                        </div>
+
                     </div>
                 </div>
             </header>
