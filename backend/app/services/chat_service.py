@@ -1,4 +1,5 @@
 from app.core import database
+from fastapi import HTTPException, status
 
 import json
 import httpx  
@@ -243,6 +244,33 @@ class ChatService:
         except Exception as e:
             print("[인텐트 분류 오류]", e)
             return "GENERAL"
+
+    async def delete_chat_room(self, room_id:str, db):
+        if not room_id:
+            raise HTTPException(status_code=400, detail="room_id가 없습니다.")
+        room = db.query(Chat_Sessions).filter(Chat_Sessions.session_id == room_id).first()
+        if not room:
+            raise HTTPException(status_code=404, detail="해당 채팅방을 찾을 수 없습니다.")
+
+        try:
+            # 1. 채팅 메시지 먼저 일괄 삭제 (메시지가 없어도 에러 없이 0건 삭제됨)
+            db.query(Chat_Message).filter(Chat_Message.session_id == room_id).delete(synchronize_session=False)
+            # 2. 채팅방 삭제
+            db.delete(room)
+            db.commit()
+            return{
+                "success":True,
+                "message":"해당 채팅방이 성공적으로 삭제되었습니다."
+            }
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,detail=str(e))
+        
+
+
+        
+
+
 
 
 
