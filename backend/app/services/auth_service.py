@@ -79,3 +79,46 @@ class AuthService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
         
         return results
+    
+    def deleteMembers(self, db:Session, member_no_list:list):
+        if not member_no_list or not isinstance(member_no_list, list):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid member_no list")
+        try:
+            delete_count = db.query(User).filter(User.member_no.in_(member_no_list)).delete(synchronize_session=False)
+            db.commit()
+            return {"success": True,
+                    "message": f"{delete_count}명의 회원이 성공적으로 삭제되었습니다.",
+                    "delete_count":delete_count}
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+    def updateMember(self, db:Session, payload:dict):
+        member_no = payload.get("member_no")
+        if not member_no:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Member not found")
+
+        user = db.query(User).filter(User.member_no == member_no).first()
+        if not user:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Member not found")
+        
+        try:
+            if "name" in payload:
+                user.name = payload["name"]
+            if "email" in payload:
+                user.email = payload["email"]
+            if "mobile" in payload:
+                user.mobile = payload["mobile"]
+            if "is_active" in payload:
+                user.is_active = payload["is_active"]
+            
+            db.commit()
+            db.refresh(user)
+
+            return{
+                "success":True,
+                "message":"회원정보가 성공적으로 수정되었습니다."
+            }
+        except Exception as e:
+            db.rollback()
+            raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
