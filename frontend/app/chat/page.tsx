@@ -81,6 +81,30 @@ export default function ChatPage() {
         router.push(`/chat/${newRoomId}`);
     }
 
+    const handleDeleteChat = async (room_id: string) => {
+        if (!room_id) throw new Error("채팅방이 없습니다.");
+        alert("해당 채팅방을 삭제할까요?");
+        try {
+            const res = await fetch(`${apiUrl}/user/chat/deleteChatRoom/${room_id}`,
+                {
+                    method: "DELETE",
+                }
+            );
+
+            if (!res.ok) {
+                throw new Error("삭제 처리에 실패하였습니다.");
+            }
+            alert("삭제가 완료되었습니다.");
+
+            fetchChatList();
+
+        } catch (e) {
+            console.error("삭제 실패:", e);
+            alert("삭제 처리에 실패하였습니다.")
+        }
+
+    }
+
     //화면 로딩되자마자 실행
     useEffect(() => {
         fetchChatList();
@@ -116,9 +140,15 @@ export default function ChatPage() {
                                         <li
                                             key={chat.id}
                                             onClick={() => handleChatRoomClick(chat.id)}
-                                            className="px-8 py-2 text-sm text-on-surface-variant hover:bg-surface-container cursor-pointer truncate"
+                                            className="group flex items-center justify-between gap-3 px-8 py-2 text-sm text-on-surface-variant hover:bg-surface-container cursor-pointer truncate"
                                         >
-                                            {chat.title}
+                                            <span className="truncate">{chat.title}</span>
+                                            <span className="invisible group-hover:visible text-xs text-error shrink-0"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleDeleteChat(chat.id)
+                                                }}>
+                                                삭제</span>
                                         </li>
                                     ))}
                                 </ul>

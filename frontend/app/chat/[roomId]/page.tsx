@@ -116,6 +116,34 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
         }
     }
 
+    const handleDeleteChat = async (room_id: string) => {
+        if (!room_id) throw new Error("채팅방이 없습니다.");
+        alert("해당 채팅방을 삭제할까요?");
+        try {
+            const res = await fetch(`${apiUrl}/user/chat/deleteChatRoom/${room_id}`,
+                {
+                    method: "DELETE",
+                }
+            );
+
+            if (!res.ok) {
+                throw new Error("삭제 처리에 실패하였습니다.");
+            }
+            alert("삭제가 완료되었습니다.");
+
+            if (room_id === roomId) {
+                router.push("/chat");
+            } else {
+                fetchChatList();
+            }
+
+        } catch (e) {
+            console.error("삭제 실패:", e);
+            alert("삭제 처리에 실패하였습니다.")
+        }
+
+    }
+
     const sendMessage = async (content: string) => {
         const isFirstMessage = message.length === 0;
         setMessage((prev) => [
@@ -168,6 +196,10 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
                             setMessage((prev) => {
                                 const newMessages = [...prev];
                                 const lastIndex = newMessages.length - 1;
+                                // 방어 코드: 배열이 비어있거나 마지막 항목이 AI 메시지가 아니면 무시
+                                if (lastIndex < 0 || newMessages[lastIndex].sender !== 'AI') {
+                                    return prev;
+                                }
                                 newMessages[lastIndex] = {
                                     ...newMessages[lastIndex],
                                     text: newMessages[lastIndex].text + text
@@ -228,9 +260,15 @@ export default function ChatRoomPage({ params }: { params: Promise<{ roomId: str
                                         <li
                                             key={chat.id}
                                             onClick={() => handleChatRoomClick(chat.id)}
-                                            className="px-8 py-2 text-sm text-on-surface-variant hover:bg-surface-container cursor-pointer truncate"
+                                            className="group flex items-center justify-between gap-3 px-8 py-2 text-sm text-on-surface-variant hover:bg-surface-container cursor-pointer"
                                         >
-                                            {chat.title}
+                                            <span className="truncate">{chat.title}</span>
+                                            <span className="invisible group-hover:visible text-xs text-error shrink-0"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleDeleteChat(chat.id)
+                                                }}>
+                                                삭제</span>
                                         </li>
                                     ))}
                                 </ul>

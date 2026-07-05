@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, status, Request, HTTPException
+from fastapi import APIRouter, Depends, status, Request, HTTPException,Body
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -64,5 +64,9 @@ def get_chat_message(roomId:str, db:Session=Depends(get_db)):
 
     return chat_message_list
 
-
+@user_router.delete("/chat/deleteChatRoom/{room_id}")
+async def delete_chat_room(room_id:str, db:Session=Depends(get_db)):
+    print("삭제할 채팅방",room_id)
+    chat_service = ChatService()
+    return await chat_service.delete_chat_room(room_id,db)
     

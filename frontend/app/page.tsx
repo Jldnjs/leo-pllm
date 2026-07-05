@@ -9,6 +9,7 @@ export default function LoginPage() {
   const [bgPosition, setBgPosition] = useState({ x: 0, y: 0 });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
 
   // 마우스 이동 이벤트 핸들러 (패럴랙스 효과)
@@ -21,7 +22,8 @@ export default function LoginPage() {
   // 폼 제출 방지 핸들러
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    // TODO: FastAPI 백엔드로 데이터 전송 로직 추가
+    if (isLoading) return;
+    setIsLoading(true);
     console.log("로그인 시도");
 
     try {
@@ -55,8 +57,11 @@ export default function LoginPage() {
       }
 
     }
-    catch (error) {
+    catch (error: any) {
       console.error(error);
+      alert(error.message || "로그인에 실패했습니다. 다시 시도해주세요.");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -154,7 +159,9 @@ export default function LoginPage() {
               </div>
 
               <div className="space-y-4 pt-4">
-                <button className="gold-button w-full h-14 flex items-center justify-center text-white font-medium uppercase tracking-widest transition-all rounded-lg" type="submit">
+                <button className="gold-button w-full h-14 flex items-center justify-center text-white font-medium uppercase tracking-widest transition-all rounded-lg"
+                  type="submit"
+                  disabled={isLoading}>
                   Sign In
                 </button>
 
